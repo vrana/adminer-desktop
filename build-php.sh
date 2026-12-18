@@ -23,7 +23,7 @@ case "$(uname -s)-$(uname -m)" in
 		;;
 	Darwin-arm64)
 		platform=macos-arm64; spc=spc-macos-aarch64.tar.gz
-		# StaticPHP 3 compiles with -O3 by default: its PHP 8.5.14 was 17.9 MB, static-php-cli 2's 8.5.13 with -Os 16.1 MB
+		# StaticPHP 3 compiles with -O3 by default: its PHP 8.5.14 was 17.9 MB, with -Os 16.0 MB
 		export SPC_DEFAULT_CFLAGS='--target=arm64-apple-darwin -Os -ffunction-sections -fdata-sections'
 		;;
 	MINGW64_NT*-x86_64 | MSYS_NT*-x86_64)
