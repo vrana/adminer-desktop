@@ -9,12 +9,23 @@ branch=$(sed -n "s/^const PHP_BRANCH = '\(.*\)';/\1/p" "$root/build.php")
 # what Adminer uses besides the core, zlib is for gzip exports, openssl for HTTPS of the plugin drivers and TLS of Redis and MySQL
 # not iconv, which Adminer uses only for importing UTF-16 files: its GNU libiconv is LGPL, which asks to allow relinking a static binary
 extensions=session,mysqli,mysqlnd,openssl,pgsql,sqlite3,zlib
-licenses="src_php-src lib_openssl lib_postgresql lib_sqlite lib_zlib"
 # the downloaded sources, kept between runs; deleting the folder fetches the newest ones, e.g. a new PHP release
 export DOWNLOAD_PATH="$root/cache/spc-downloads"
 case "$(uname -s)-$(uname -m)" in
-	Linux-x86_64) platform=linux-x86_64; spc=spc-linux-x86_64.tar.gz ;;
-	Darwin-arm64) platform=macos-arm64; spc=spc-macos-aarch64.tar.gz ;;
+	Linux-x86_64)
+		platform=linux-x86_64; spc=spc-linux-x86_64.tar.gz
+		# StaticPHP 3 builds by zig with -O3 by default, a static-pie binary of 21.0 MB (5.8 MB in xz);
+		# musl-gcc with -Os makes a static one of 14.3 MB (4.2 MB in xz)
+		export SPC_TOOLCHAIN='StaticPHP\Toolchain\MuslToolchain'
+		export SPC_DEFAULT_CFLAGS='-fPIC -Os -ffunction-sections -fdata-sections'
+		# SQLite's configure compiles its jimsh0 by the system's cc, which fails with the toolchain's LIBRARY_PATH of musl
+		export CC_FOR_BUILD=x86_64-linux-musl-gcc
+		;;
+	Darwin-arm64)
+		platform=macos-arm64; spc=spc-macos-aarch64.tar.gz
+		# StaticPHP 3 compiles with -O3 by default: its PHP 8.5.14 was 17.9 MB, static-php-cli 2's 8.5.13 with -Os 16.1 MB
+		export SPC_DEFAULT_CFLAGS='--target=arm64-apple-darwin -Os -ffunction-sections -fdata-sections'
+		;;
 	MINGW64_NT*-x86_64 | MSYS_NT*-x86_64)
 		platform=windows-x64; spc=spc-windows-x64.exe
 		# sqlsrv imports only Windows' ODBC32.dll, which finds Microsoft's ODBC driver when connecting
@@ -35,19 +46,23 @@ case "$spc" in
 	*.exe) mv "$spc" spc.exe ;;
 esac
 ./spc doctor --auto-fix --no-ansi --no-motd
-./spc download --with-php="$branch" --for-extensions="$extensions" --prefer-pre-built --no-ansi --no-motd
-./spc build "$extensions" --build-cli --no-ansi --no-motd
+# the libraries built by a previous run would be linked again, also those of another toolchain
+./spc reset --yes --no-ansi --no-motd
+./spc build "$extensions" --build-cli --dl-with-php="$branch" --dl-prefer-binary --no-ansi --no-motd
 php=$(ls buildroot/bin/php buildroot/bin/php.exe 2>/dev/null | head -1)
 version=$("$php" -n -r 'echo PHP_VERSION;')
 target="$root/cache/static-php/$platform/$version"
 rm -rf "$target"
-mkdir -p "$target"
+mkdir -p "$target/license"
 cp "$php" "$target/"
-# static-php-cli copies the licenses of everything it built, also of libedit, ncurses and libxml2,
-# which PostgreSQL's package brings to the linker but libpq does not use
-mkdir "$target/license"
-for name in $licenses; do
-	cp buildroot/license/${name}*.txt "$target/license/" || echo "No license $name." >&2
-done
-ls buildroot/license
+# the licenses of what is linked in; static-php-cli also writes those of libedit, ncurses and libxml2,
+# which PostgreSQL's package brings to the linker but libpq does not use,
+# and its dump-license of StaticPHP 3.0.1 does not find its own texts of PostgreSQL, SQLite and zlib
+rm -rf license
+./spc dump-license php-src,openssl --dump-dir=license --no-ansi --no-motd
+cp license/php-src_LICENSE.txt license/openssl_LICENSE.txt "$target/license/"
+cp source/postgresql/COPYRIGHT "$target/license/postgresql_LICENSE.txt"
+cp source/zlib/LICENSE "$target/license/zlib_LICENSE.txt"
+sed -n '4,9s/^\*\*\( \|$\)//p' source/sqlite/sqlite3.h > "$target/license/sqlite_LICENSE.txt"
+grep -q 'disclaims copyright' "$target/license/sqlite_LICENSE.txt"
 echo "$target"

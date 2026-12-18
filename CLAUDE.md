@@ -73,15 +73,20 @@ The Linux archive holds only the `adminer` script in `adminer-<version>/`, so th
 start, and the same files as the exe in `adminer-<version>/lib/`, with the static `php/php` and its
 `php/license/` instead of the DLLs. It is unpacked once by the user, not on every start. The PHP is
 our own build, with only `session`, `mysqli`, `openssl`, `pgsql`, `sqlite3` and `zlib` besides the
-core: 17.0 MB, 4.6 MB in xz; `openssl`, for HTTPS and TLS, added
-88 kB in xz, as libpq links OpenSSL anyway. It reads the CA certificates from `/etc/ssl/cert.pem`
-or `/etc/ssl/certs/`, tried only on Ubuntu. Not `iconv`, which Adminer uses only for importing
+core: 14.3 MB, 4.2 MB in xz (PHP 8.5.14); `openssl`, for HTTPS and TLS, added
+88 kB in xz, as libpq links OpenSSL anyway. StaticPHP 3 (static-php-cli's rewrite) builds by zig
+with `-O3` by default, a static-pie binary of 21.0 MB, 5.8 MB in xz: 2.7 MB more code, 1.8 MB of PIE
+relocations and 0.8 MB of exported symbols. `-Os` alone saved 0.2 MB in xz, so `build-php.sh`
+selects its musl-gcc toolchain with `-Os`, which makes a static binary as static-php-cli 2 did;
+v3 ignores `SPC_LIBC=musl` once its `env.ini` sets `SPC_TARGET`, hence `SPC_TOOLCHAIN`. It reads
+the CA certificates from `/etc/ssl/cert.pem` or `/etc/ssl/certs/`, tried only on Ubuntu. Not `iconv`, which Adminer uses only for importing
 UTF-16 files: its GNU libiconv is LGPL, whose relinking condition a static binary would have to
 meet, and it was 1 MB. `php/license/` has only the licenses of what is linked in (PHP, OpenSSL,
 PostgreSQL, SQLite, zlib); static-php-cli also writes those of libedit, ncurses, libxml2 and
 libiconv, which PostgreSQL's package passes to the linker but libpq does not use, and none of their
-code is in the binary. static-php-cli's prebuilt binaries were used first and dropped: the *common*
-build is UPX-packed, 13 MB in the archive and lacks `mysqli`, the *bulk* build is 30 MB. UPX was measured
+code is in the binary. StaticPHP 3.0.1's `dump-license` does not find its own texts of
+PostgreSQL, SQLite and zlib, so `build-php.sh` copies them from the sources. static-php-cli's
+prebuilt binaries were used first and dropped: the *common* build is UPX-packed, 13 MB in the archive and lacks `mysqli`, the *bulk* build is 30 MB. UPX was measured
 and rejected: it saves 9.4 MB on disk (6.4 MB binary) but adds 1.2 MB to the xz download,
 65 ms to each of the two PHP starts and 8.7 MB of memory to each process, as the unpacked copy is
 private memory. The archive is written with `PharData`, which sets the executable bit of `adminer`
