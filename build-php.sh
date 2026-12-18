@@ -63,6 +63,6 @@ rm -rf license
 cp license/php-src_LICENSE.txt license/openssl_LICENSE.txt "$target/license/"
 cp source/postgresql/COPYRIGHT "$target/license/postgresql_LICENSE.txt"
 cp source/zlib/LICENSE "$target/license/zlib_LICENSE.txt"
-sed -n '4,9s/^\*\*\( \|$\)//p' source/sqlite/sqlite3.h > "$target/license/sqlite_LICENSE.txt"
+sed -n '4,9s/^\*\* \{0,1\}//p' source/sqlite/sqlite3.h > "$target/license/sqlite_LICENSE.txt"
 grep -q 'disclaims copyright' "$target/license/sqlite_LICENSE.txt"
 echo "$target"
