@@ -1,7 +1,7 @@
 # Adminer for Windows, Linux and macOS
 
 [Adminer](https://www.adminer.org/) with its own PHP, for people who don't have PHP or don't want
-to set up a web server: one `adminer.exe` of about 7 MB for 64-bit Windows, a `.tar.xz` of about 5 MB for
+to set up a web server: one `adminer.exe` of about 7 MB for 64-bit Windows, a `.tar.xz` of about 4 MB for
 Linux, an `Adminer.app` in a `.zip` of about 7 MB for macOS. Start it and Adminer opens in a window
 of your browser.
 

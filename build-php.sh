@@ -15,9 +15,9 @@ case "$(uname -s)-$(uname -m)" in
 	Linux-x86_64)
 		platform=linux-x86_64; spc=spc-linux-x86_64.tar.gz
 		# StaticPHP 3 builds by zig with -O3 by default, a static-pie binary of 21.0 MB (5.8 MB in xz);
-		# musl-gcc with -Os makes a static one of 14.3 MB (4.2 MB in xz)
+		# musl-gcc with -Os makes a static one of 14.3 MB (4.2 MB in xz), 13.2 MB (3.9 MB in xz) without the unwind tables, which PHP does not use
 		export SPC_TOOLCHAIN='StaticPHP\Toolchain\MuslToolchain'
-		export SPC_DEFAULT_CFLAGS='-fPIC -Os -ffunction-sections -fdata-sections'
+		export SPC_DEFAULT_CFLAGS='-fPIC -Os -ffunction-sections -fdata-sections -fno-unwind-tables -fno-asynchronous-unwind-tables'
 		# SQLite's configure compiles its jimsh0 by the system's cc, which fails with the toolchain's LIBRARY_PATH of musl
 		export CC_FOR_BUILD=x86_64-linux-musl-gcc
 		;;
